@@ -7,6 +7,7 @@ Documentação interativa: http://localhost:8000/docs
 Em produção, a mesma aplicação também serve o painel (build do frontend), definido por
 FRONTEND_DIST, ou frontend/dist se existir.
 """
+import logging
 import mimetypes
 import os
 from contextlib import asynccontextmanager
@@ -16,14 +17,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from .db import pool
+from .db import diagnosticar_conexao, pool
 from .rotas import router
 
 mimetypes.add_type("image/webp", ".webp")  # nem todo sistema registra o tipo .webp
 
+# Mostra no log do servidor os avisos do app e do pool de conexões (ex.: falhas ao conectar)
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+logging.getLogger("psycopg.pool").setLevel(logging.WARNING)
+
 
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
+    diagnosticar_conexao()
     pool.open()
     yield
     pool.close()
