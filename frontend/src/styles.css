@@ -1366,3 +1366,10 @@ a.botao {
   color: var(--accent-text);
   text-decoration: underline;
 }
+/* o valor contratado ocupa duas colunas para não invadir a vizinha */
+.forn-numeros > div:first-child {
+  grid-column: span 2;
+}
+.forn-numeros strong {
+  overflow-wrap: anywhere;
+}
