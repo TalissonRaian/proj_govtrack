@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Info, LayoutDashboard, MapPin } from 'lucide-react'
+import { FileSearch, Info, LayoutDashboard, MapPin } from 'lucide-react'
 import { useOpcoes, useResumo, type Filtros } from './api'
+import { CardAtipicos } from './components/CardAtipicos'
+import { Contratos } from './components/Contratos'
 import { FiltrosBarra } from './components/FiltrosBarra'
 import { Numeros } from './components/Numeros'
 import { Ranking } from './components/Rankings'
 import { SerieMensal } from './components/SerieMensal'
 import { Sobre } from './components/Sobre'
 import { dataBR } from './format'
+import { gravarParams } from './url'
 
-type Pagina = 'painel' | 'sobre'
+type Pagina = 'painel' | 'contratos' | 'sobre'
 const CAMPOS: (keyof Filtros)[] = ['inicio', 'fim', 'municipio', 'orgao', 'esfera']
 
 /** Filtros ficam na URL (?inicio=...&municipio=...) para que o link possa ser compartilhado. */
@@ -23,7 +26,10 @@ function lerFiltrosDaUrl(): Filtros {
 }
 
 function usePagina(): Pagina {
-  const ler = () => (window.location.hash === '#sobre' ? 'sobre' : 'painel')
+  const ler = (): Pagina => {
+    const h = window.location.hash
+    return h === '#sobre' ? 'sobre' : h === '#contratos' ? 'contratos' : 'painel'
+  }
   const [pagina, setPagina] = useState<Pagina>(ler)
   useEffect(() => {
     const ao = () => {
@@ -54,11 +60,9 @@ export default function App() {
   const filtros = doUsuario ?? padrao
   const pronto = !!opcoes || doUsuario !== null
 
+  // grava só os filtros comuns; os parâmetros da página de contratos são preservados
   useEffect(() => {
-    const qs = new URLSearchParams()
-    if (doUsuario) for (const c of CAMPOS) if (doUsuario[c]) qs.set(c, doUsuario[c] as string)
-    const url = `${window.location.pathname}${qs.size ? `?${qs}` : ''}${window.location.hash}`
-    window.history.replaceState(null, '', url)
+    gravarParams(Object.fromEntries(CAMPOS.map((c) => [c, doUsuario?.[c]])))
   }, [doUsuario])
 
   const { data: resumo, isLoading } = useResumo(filtros)
@@ -86,6 +90,9 @@ export default function App() {
             <a href="#" aria-current={pagina === 'painel' ? 'page' : undefined}>
               <LayoutDashboard size={16} aria-hidden /> Painel
             </a>
+            <a href="#contratos" aria-current={pagina === 'contratos' ? 'page' : undefined}>
+              <FileSearch size={16} aria-hidden /> Contratos
+            </a>
             <a href="#sobre" aria-current={pagina === 'sobre' ? 'page' : undefined}>
               <Info size={16} aria-hidden /> Sobre os dados
             </a>
@@ -96,6 +103,8 @@ export default function App() {
       <main id="conteudo" className="container">
         {pagina === 'sobre' ? (
           <Sobre />
+        ) : pagina === 'contratos' ? (
+          pronto && <Contratos filtros={filtros} padrao={padrao} opcoes={opcoes} onFiltros={setDoUsuario} />
         ) : (
           <>
             <div className="titulo-pagina">
@@ -112,6 +121,7 @@ export default function App() {
               <>
                 <Numeros resumo={resumo} carregando={isLoading} />
                 <div className="grade">
+                  <CardAtipicos filtros={filtros} />
                   <SerieMensal filtros={filtros} />
                   <Ranking tipo="orgaos" filtros={filtros} />
                   <Ranking tipo="fornecedores" filtros={filtros} />

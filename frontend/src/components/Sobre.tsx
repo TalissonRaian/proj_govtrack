@@ -65,6 +65,38 @@ export function Sobre() {
         </ul>
       </section>
 
+      <section id="indicador">
+        <h2>Indicador de valor fora do padrão</h2>
+        <p>
+          Cada contrato é comparado com outros de <strong>objeto semelhante</strong>, para destacar valores muito distantes do
+          habitual. O cálculo é refeito a cada atualização dos dados.
+        </p>
+        <ol>
+          <li>
+            O objeto do contrato é classificado em uma categoria (por exemplo, <em>Medicamentos</em>, <em>Gêneros alimentícios</em>,{' '}
+            <em>Obras</em>) a partir de palavras-chave do texto.
+          </li>
+          <li>
+            Contratos e empenhos são comparados separadamente, desde que haja pelo menos 10 registros; senão, a comparação usa a
+            categoria inteira. Com menos de 10, ou sem categoria, o contrato fica como <em>sem base de comparação</em>.
+          </li>
+          <li>
+            Como valores de contratos variam muito (quantidade, prazo), a comparação é feita em escala logarítmica, usando a
+            mediana e o desvio absoluto mediano, medidas pouco afetadas por valores extremos.
+          </li>
+          <li>
+            <strong>Acima do padrão:</strong> valor estatisticamente distante do grupo (z robusto acima de 3,5) <em>e</em> pelo
+            menos 5 vezes a mediana. <strong>Muito acima do padrão:</strong> z robusto acima de 5 <em>e</em> pelo menos 20 vezes a
+            mediana.
+          </li>
+        </ol>
+        <p>
+          <strong>Importante:</strong> o indicador não aponta irregularidade. Um valor fora do padrão pode ter explicação
+          legítima (quantidade maior, prazo longo, escopo diferente) ou ser erro de cadastro no PNCP. Ele serve como ponto de
+          partida para quem quer analisar os contratos.
+        </p>
+      </section>
+
       <section>
         <h2>Limitações</h2>
         <ul>

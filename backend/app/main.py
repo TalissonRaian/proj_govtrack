@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .db import diagnosticar_conexao, pool
+from .contratos import router as router_contratos
 from .rotas import router
 
 mimetypes.add_type("image/webp", ".webp")  # nem todo sistema registra o tipo .webp
@@ -50,6 +51,7 @@ app.add_middleware(
 )
 
 app.include_router(router)
+app.include_router(router_contratos)
 
 # Painel (arquivos estáticos do build do React). Montado por último para não encobrir /api e /docs.
 _dist = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().parents[2] / "frontend" / "dist"))

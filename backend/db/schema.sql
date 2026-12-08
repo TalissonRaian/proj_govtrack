@@ -144,3 +144,43 @@ FROM contratacao ct
 JOIN orgao o   ON o.cnpj = ct.orgao_cnpj
 JOIN unidade u ON u.orgao_cnpj = ct.orgao_cnpj AND u.codigo = ct.unidade_codigo
 LEFT JOIN modalidade m ON m.id = ct.modalidade_id;
+
+-- ------------------------------------------- indicador de valor atípico
+-- Recalculado por `python -m etl.atipicos`. Não indica irregularidade: aponta valores fora do
+-- padrão de contratos com objeto semelhante (ver PROJETO.md, seção 5).
+CREATE TABLE IF NOT EXISTS contrato_indicador (
+    numero_controle_pncp text PRIMARY KEY REFERENCES contrato (numero_controle_pncp) ON DELETE CASCADE,
+    categoria            text NOT NULL,
+    grupo                text NOT NULL,
+    n_grupo              integer,
+    mediana_grupo        numeric(18, 2),
+    z_robusto            numeric(10, 3),
+    razao_mediana        numeric(14, 3),
+    nivel                text NOT NULL CHECK (nivel IN ('normal', 'acima', 'muito_acima', 'sem_base', 'nao_informado')),
+    calculado_em         timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_indicador_nivel ON contrato_indicador (nivel);
+CREATE INDEX IF NOT EXISTS ix_indicador_categoria ON contrato_indicador (categoria);
+
+-- busca por texto sem diferenciar acentos
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
+CREATE OR REPLACE VIEW vw_contrato_completo AS
+SELECT v.*,
+       i.categoria,
+       i.grupo         AS indicador_grupo,
+       i.n_grupo       AS indicador_n_grupo,
+       i.mediana_grupo AS indicador_mediana,
+       i.z_robusto     AS indicador_z,
+       i.razao_mediana AS indicador_razao,
+       coalesce(i.nivel, 'sem_base') AS indicador_nivel
+FROM vw_contrato v
+LEFT JOIN contrato_indicador i ON i.numero_controle_pncp = v.numero_controle_pncp;
+
+-- leitura para o usuário da API em produção (se existir)
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'govtrack_leitura') THEN
+        GRANT SELECT ON contrato_indicador, vw_contrato_completo TO govtrack_leitura;
+    END IF;
+END $$;

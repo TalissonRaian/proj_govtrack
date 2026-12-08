@@ -44,13 +44,6 @@ def _banco_disponivel() -> bool:
 integracao = pytest.mark.skipif(not _banco_disponivel(), reason="banco indisponível")
 
 
-@pytest.fixture(scope="module")
-def client():
-    from fastapi.testclient import TestClient
-    from app.main import app
-    with TestClient(app) as c:
-        yield c
-
 
 @integracao
 def test_resumo_novembro_bate_com_relatorio(client):

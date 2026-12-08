@@ -38,8 +38,9 @@ Os módulos seguem o guia de identidade visual (`docs/identidade-visual/identida
 - ✅ Painel com números do período, série mensal e rankings de órgãos, municípios, fornecedores e modalidades
 - ✅ Filtros por período, município, esfera e órgão (compartilháveis pela URL)
 - ✅ Página "Sobre os dados"
-- ⬜ Contratos com valor atípico (aguarda mais meses de histórico)
-- ⬜ Situação dos contratos: vigentes, próximos do vencimento e encerrados (as datas de vigência já estão no banco)
+- ✅ Indicador de valor fora do padrão (seção 5), com card no painel e filtro na lista; recalibrar com o histórico completo
+- ✅ Página **Contratos**: lista paginada com busca, filtros (situação, tipo, categoria, indicador), ordenação, detalhe cadastral e links para o contrato e a licitação no PNCP
+- ✅ Situação dos contratos: vigente, vence em até 30 dias, encerrado, sem vigência informada
 
 Escopo original da fase:
 
@@ -226,6 +227,8 @@ O campo `objetoContrato` é texto livre. Os contratos precisam ser agrupados em 
    - v2: agrupamento por similaridade (TF-IDF + clusterização) para descobrir categorias não mapeadas.
 3. Segmentar também por **tipo de contrato** e, quando houver dados suficientes, por **porte do órgão**.
 
+**Implementado (v1, 08/12/2026):** `backend/etl/categorias.py`, com 25 categorias por expressões regulares sobre o texto normalizado. A ordem das regras importa: as específicas vêm antes das genéricas. Em novembro/2026, 15,5% dos objetos ficaram em "outros". A v2 (TF-IDF) continua como evolução.
+
 ### 5.2 Regras estatísticas
 
 Para cada grupo com **pelo menos 10 contratos** no período de referência (ex.: últimos 24 meses):
@@ -234,6 +237,19 @@ Para cada grupo com **pelo menos 10 contratos** no período de referência (ex.:
 - **Z-score robusto (mediana/MAD):** `z = 0,6745 × (valor − mediana) / MAD`; atípico se `z > 3,5`.
 - Calcular sobre **log(valor)**, porque valores de contrato têm distribuição muito assimétrica.
 - Exibir para cada contrato sinalizado: valor, mediana do grupo, quantas vezes acima da mediana, tamanho do grupo e método usado.
+
+**Parâmetros implementados** (`backend/etl/atipicos.py`, recalculado por `python -m etl.atipicos`):
+
+| Item | Valor |
+|---|---|
+| Grupo de comparação | (categoria, contrato ou empenho) com ≥ 10 valores; senão a categoria inteira; senão "sem base de comparação". A categoria "outros" nunca é comparada |
+| Escala | log10 do valor global; mediana e MAD (se o MAD for 0, usa IQR/1,349) |
+| Acima do padrão | z robusto > 3,5 **e** valor ≥ 5 × a mediana do grupo |
+| Muito acima do padrão | z robusto > 5 **e** valor ≥ 20 × a mediana do grupo |
+| Valor não informado | valor nulo ou ≤ 0 |
+| Saída | tabela `contrato_indicador` e view `vw_contrato_completo` |
+
+A exigência de uma razão mínima em relação à mediana evita sinalizar grupos muito homogêneos, onde o z robusto fica alto mesmo para diferenças pequenas. Com dados de novembro/2026, 1,2% dos contratos foram sinalizados. **Recalibrar quando o histórico de jan–out/2026 estiver carregado.**
 
 ### 5.3 Comunicação responsável
 
