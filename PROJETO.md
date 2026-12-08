@@ -327,7 +327,8 @@ projeto_pncp/
 │   │   ├── coleta.py            # coleta de RO órgão a órgão, com checkpoint
 │   │   ├── relatorio.py         # relatório de volume e qualidade
 │   │   ├── db.py                # conexão; python -m etl.db init|check
-│   │   └── carga.py             # JSONL -> PostgreSQL (upsert)
+│   │   ├── carga.py             # JSONL -> PostgreSQL (upsert)
+│   │   └── historico.py         # coleta + carga mês a mês, vários bancos
 │   ├── app/                     # API FastAPI (rotas, filtros, pool de conexões)
 │   └── tests/                   # pytest (unitários + integração com o banco)
 └── frontend/
@@ -350,10 +351,70 @@ projeto_pncp/
 | Testes | `.venv\Scripts\python -m pytest` |
 | API | `.venv\Scripts\uvicorn app.main:app --reload` (docs em http://localhost:8000/docs) |
 | Painel | `npm run dev` em `frontend/` (http://localhost:5173) |
+| Histórico (vários meses) | `.venv\Scripts\python -m etl.historico --desde 2026-01 --ate 2026-10 --bancos .env .env.producao` |
 
 ---
 
-## 10. Próximos passos
+## 10. Publicação e operação
+
+### Onde está publicado
+
+| Item | Valor |
+|---|---|
+| Site | **https://govtrack-gz6a.onrender.com** (painel, API em `/api/...`, documentação em `/docs`) |
+| Código | https://github.com/TalissonRaian/proj_govtrack (público) |
+| Servidor | Render, plano gratuito, região Virginia, serviço `govtrack` (Docker, definido em `render.yaml`) |
+| Banco | Neon, projeto `red-boat-22779766`, região AWS US East (N. Virginia), PostgreSQL 18 |
+| Publicado em | 08/12/2026 |
+
+```
+navegador ──HTTPS──> Render (Cloudflare) ──> container Docker
+                                              ├─ painel React (arquivos estáticos)
+                                              └─ API FastAPI ──> Neon (pooler, usuário govtrack_leitura)
+
+seu computador: etl.coleta (API do PNCP) ──> data/raw ──> etl.carga ──> PostgreSQL local e Neon
+```
+
+### Credenciais (nunca no Git)
+
+| Arquivo / local | Conteúdo | Uso |
+|---|---|---|
+| `backend/.env` | URL do PostgreSQL local | desenvolvimento |
+| `backend/.env.producao` | URL do Neon com o dono do banco (`neondb_owner`) | `etl.db init`, `etl.carga` em produção |
+| `backend/.env.producao.api` | URL do Neon com `govtrack_leitura` | valor de `API_DATABASE_URL` no Render |
+| Render → Environment | `API_DATABASE_URL` | conexão da API em produção |
+
+O usuário `govtrack_leitura` só tem permissão de `SELECT`, com `default_transaction_read_only = on` e `statement_timeout = 15s` definidos no próprio papel. Para trocar a senha, rode `python -m etl.db papel-leitura` com `GOVTRACK_ENV_FILE=.env.producao` e atualize a variável no Render.
+
+### Publicar uma nova versão do código
+
+Basta enviar para a branch `main` (`git push`): o Render monta a imagem e publica sozinho, em cerca de 5 a 15 minutos. O deploy só é concluído se `/api/saude` responder; se falhar, a versão anterior continua no ar. Na inicialização, o log do Render mostra o destino do banco (sem senha) e se a conexão funcionou.
+
+### Atualizar os dados publicados
+
+A coleta roda no seu computador (a API do PNCP é lenta demais para o plano gratuito do Render) e a carga envia para os dois bancos (a partir de `backend/`):
+
+```
+.venv\Scripts\python -m etl.coleta --inicio 2026-12-01 --fim 2026-12-31
+.venv\Scripts\python -m etl.carga
+set GOVTRACK_ENV_FILE=.env.producao && .venv\Scripts\python -m etl.carga
+```
+
+Para vários meses de uma vez, use `etl.historico`, que coleta mês a mês (do mais recente para o mais antigo) e carrega cada mês nos bancos indicados:
+
+```
+.venv\Scripts\python -m etl.historico --desde 2026-01 --ate 2026-10 --bancos .env .env.producao
+```
+
+### Limitações do plano gratuito
+
+- **O servidor dorme** após 15 minutos sem acesso; a primeira visita depois disso leva cerca de 50 s. Para apresentações, abra o site um minuto antes.
+- **O Neon suspende o banco** quando fica ocioso; a primeira consulta depois disso leva cerca de 1 s a mais. O pool da API descarta conexões encerradas.
+- **Endereço:** o nome `govtrack.onrender.com` já pertencia a outro serviço, por isso o sufixo `-gz6a`. Um domínio próprio pode ser configurado depois, em Render → Settings → Custom Domains.
+
+---
+
+## 11. Próximos passos
 
 1. [x] Criar o cliente da API do PNCP e testar a coleta de 1 mês de RO
 2. [x] Medir o volume e escolher a estratégia de coleta (seção 3.1)
@@ -362,16 +423,17 @@ projeto_pncp/
 5. [x] Construir o painel no React
 6. [x] Escrever a página "Sobre os dados"
 7. [x] Aplicar a identidade visual
-8. [ ] Criar um repositório Git só do projeto e fazer o primeiro commit
-9. [ ] Coletar mais meses (histórico desde 2023, período da Lei 14.133/2021) e agendar a coleta diária
-10. [ ] Situação dos contratos (vigentes, próximos do vencimento, encerrados)
-11. [ ] Implementar a categorização de objetos e o cálculo de atípicos
-12. [ ] Fase 2: Consulta de Contratos, páginas de Órgãos e Fornecedores
-13. [ ] Publicar a versão MVP
+8. [x] Criar o repositório Git do projeto e publicar no GitHub
+9. [x] Publicar a primeira versão (Render + Neon, seção 10)
+10. [ ] Histórico: jan–out/2026 em andamento (iniciado em 08/12/2026); depois estender até 2023, período da Lei 14.133/2021
+11. [ ] Agendar a coleta e a carga diárias
+12. [ ] Situação dos contratos (vigentes, próximos do vencimento, encerrados)
+13. [ ] Implementar a categorização de objetos e o cálculo de atípicos
+14. [ ] Fase 2: Consulta de Contratos, páginas de Órgãos e Fornecedores
 
 ---
 
-## 11. Referências
+## 12. Referências
 
 - PNCP: https://pncp.gov.br
 - API de Consulta (Swagger): https://pncp.gov.br/api/consulta/swagger-ui/index.html
