@@ -103,6 +103,10 @@ export function DetalheContrato({ id, onFechar }: { id: string; onFechar: () => 
               <section>
                 <h3>Indicador de valor</h3>
                 <p className="gaveta-explica">{explicarIndicador(c.indicador, c.tipo)}</p>
+                <p className="nota-preliminar">
+                  <strong>Versão preliminar:</strong> compara o valor total do contrato, sem considerar a quantidade contratada. A
+                  próxima versão vai comparar o preço unitário de cada item.
+                </p>
                 <p className="gaveta-aviso">
                   O indicador compara o valor com contratos de objeto semelhante. Valores fora do padrão podem ter explicações legítimas
                   (quantidade, prazo, escopo) ou erro de cadastro, e <strong>não indicam irregularidade</strong>.

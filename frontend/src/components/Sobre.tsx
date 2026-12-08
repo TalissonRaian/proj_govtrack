@@ -67,6 +67,12 @@ export function Sobre() {
 
       <section id="indicador">
         <h2>Indicador de valor fora do padrão</h2>
+        <p className="nota-preliminar">
+          <strong>Versão preliminar.</strong> O indicador atual compara o <em>valor total</em> do contrato e, por isso, não
+          considera a quantidade contratada: um contrato grande pode parecer fora do padrão só por comprar mais. Estamos
+          desenvolvendo a comparação pelo <em>preço unitário de cada item</em> (por exemplo, o preço do quilo de arroz), usando os
+          itens e resultados das licitações publicados no PNCP.
+        </p>
         <p>
           Cada contrato é comparado com outros de <strong>objeto semelhante</strong>, para destacar valores muito distantes do
           habitual. O cálculo é refeito a cada atualização dos dados.

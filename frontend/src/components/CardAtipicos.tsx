@@ -20,6 +20,10 @@ export function CardAtipicos({ filtros }: { filtros: Filtros }) {
         <div>
           <h2>Contratos com valor fora do padrão</h2>
           <p>Comparação com contratos de objeto semelhante. Não indica irregularidade: é um ponto de partida para análise.</p>
+          <p className="nota-preliminar">
+            <strong>Versão preliminar:</strong> compara o valor total, sem considerar quantidades. Em breve, a comparação será
+            pelo preço unitário de cada item. <a href="#sobre">Saiba mais</a>
+          </p>
         </div>
         <a className="link-botao" href={link({ nivel: 'sinalizados', ordenar: 'razao_desc' })}>
           Ver todos
