@@ -89,7 +89,7 @@ ORDENS = {
     Ordem.data_desc: "data_publicacao DESC NULLS LAST, numero_controle_pncp",
     Ordem.valor_desc: "valor_global DESC NULLS LAST, numero_controle_pncp",
     Ordem.valor_asc: "valor_global ASC NULLS LAST, numero_controle_pncp",
-    Ordem.razao_desc: "indicador_razao DESC NULLS LAST, valor_global DESC NULLS LAST, numero_controle_pncp",
+    Ordem.razao_desc: "final_razao DESC NULLS LAST, valor_global DESC NULLS LAST, numero_controle_pncp",
 }
 
 BASE = f"SELECT *, {SQL_SITUACAO} AS situacao FROM vw_contrato_completo"
@@ -103,7 +103,7 @@ def _num(v: Any) -> float | None:
     return float(v) if v is not None else None
 
 
-def _indicador(r: dict[str, Any]) -> dict[str, Any]:
+def _indicador_valor(r: dict[str, Any]) -> dict[str, Any]:
     cat = r.get("categoria")
     return {
         "nivel": r["indicador_nivel"],
@@ -113,6 +113,24 @@ def _indicador(r: dict[str, Any]) -> dict[str, Any]:
         "mediana_grupo": _num(r.get("indicador_mediana")),
         "razao_mediana": _num(r.get("indicador_razao")),
         "comparado_com_tipo": "|" in (r.get("indicador_grupo") or ""),
+    }
+
+
+def _indicador(r: dict[str, Any]) -> dict[str, Any]:
+    """Indicador exibido: por preço unitário dos itens quando houver itens comparados; senão, por valor total."""
+    return {
+        **_indicador_valor(r),
+        "base": r["final_base"],                # itens | valor
+        "nivel": r["final_nivel"],
+        "razao": _num(r.get("final_razao")),
+        "valor_total": {"nivel": r["indicador_nivel"], "razao_mediana": _num(r.get("indicador_razao"))},
+        "itens": {
+            "n": r.get("itens_n") or 0,
+            "comparados": r.get("itens_comparados") or 0,
+            "acima": r.get("itens_acima") or 0,
+            "nivel": r.get("itens_nivel"),
+            "pior_razao": _num(r.get("itens_pior_razao")),
+        },
     }
 
 
@@ -174,9 +192,9 @@ def listar_contratos(
         params["situacao"] = situacao_.value
     if nivel:
         if nivel == Nivel.sinalizados:
-            extra.append("indicador_nivel IN ('acima', 'muito_acima')")
+            extra.append("final_nivel IN ('acima', 'muito_acima')")
         else:
-            extra.append("indicador_nivel = %(nivel)s")
+            extra.append("final_nivel = %(nivel)s")
             params["nivel"] = nivel.value
     if categoria:
         extra.append("categoria = %(categoria)s")
@@ -222,8 +240,32 @@ def detalhe_contrato(id: Annotated[str, Query(min_length=10, max_length=60)]) ->
             "data_publicacao": lic.get("data_publicacao"),
             "situacao": lic.get("situacao"),
         }
+    itens = consultar(
+        """SELECT i.numero_item, i.descricao, i.unidade, i.unidade_norm, i.material_servico,
+                  r.quantidade, r.valor_unitario, r.valor_total, i.valor_unitario_estimado,
+                  p.metodo, p.n_licitacoes, p.mediana_unitaria, p.razao_mediana, coalesce(p.nivel, 'sem_base') AS nivel
+           FROM item_resultado r
+           JOIN item_compra i USING (compra_id, numero_item)
+           LEFT JOIN item_preco_indicador p USING (compra_id, numero_item, sequencial)
+           WHERE r.compra_id = %(compra)s AND r.fornecedor_ni = %(forn)s
+           ORDER BY p.razao_mediana DESC NULLS LAST, r.valor_total DESC NULLS LAST""",
+        {"compra": r["numero_controle_compra"], "forn": r["fornecedor_ni"]},
+    ) if r["numero_controle_compra"] and r["fornecedor_ni"] else []
     return {
         **_resumo(r),
+        "itens": [
+            {
+                "numero": i["numero_item"], "descricao": i["descricao"], "unidade": i["unidade"],
+                "material_servico": i["material_servico"], "quantidade": _num(i["quantidade"]),
+                "valor_unitario": _num(i["valor_unitario"]), "valor_total": _num(i["valor_total"]),
+                "valor_unitario_estimado": _num(i["valor_unitario_estimado"]),
+                "comparacao": {
+                    "nivel": i["nivel"], "metodo": i["metodo"], "n_licitacoes": i["n_licitacoes"],
+                    "mediana_unitaria": _num(i["mediana_unitaria"]), "razao_mediana": _num(i["razao_mediana"]),
+                },
+            }
+            for i in itens
+        ],
         "processo": r["processo"],
         "categoria_processo": r["categoria_processo"],
         "valor_inicial": _num(r["valor_inicial"]),
@@ -242,14 +284,19 @@ def resumo_atipicos(f: FiltrosDep) -> dict:
     where, p = f.where("data_publicacao")
     contagem = {
         r["indicador_nivel"]: r["n"]
-        for r in consultar(f"SELECT indicador_nivel, count(*) AS n FROM vw_contrato_completo {where} GROUP BY 1", p)
+        for r in consultar(f"SELECT final_nivel AS indicador_nivel, count(*) AS n FROM vw_contrato_completo {where} GROUP BY 1", p)
     }
-    where_s, p_s = f.where("data_publicacao", ["indicador_nivel IN ('acima', 'muito_acima')"])
+    where_s, p_s = f.where("data_publicacao", ["final_nivel IN ('acima', 'muito_acima')"])
     maiores = consultar(
         f"SELECT * FROM ({BASE} {where_s}) t ORDER BY {ORDENS[Ordem.razao_desc]} LIMIT 5", p_s
     )
+    bases = {
+        r["final_base"]: r["n"]
+        for r in consultar(f"SELECT final_base, count(*) AS n FROM vw_contrato_completo {where} GROUP BY 1", p)
+    }
     return {
         "contagem": {n: contagem.get(n, 0) for n in ("normal", "acima", "muito_acima", "sem_base", "nao_informado")},
+        "por_base": {"itens": bases.get("itens", 0), "valor": bases.get("valor", 0)},
         "maiores": [_resumo(r) for r in maiores],
     }
 
@@ -259,3 +306,56 @@ def categorias() -> list[dict]:
     linhas = consultar("SELECT categoria, count(*) AS n FROM contrato_indicador GROUP BY 1 ORDER BY 2 DESC")
     return [{"codigo": r["categoria"], "nome": ROTULOS_CATEGORIA.get(r["categoria"], r["categoria"]), "qtd": r["n"]}
             for r in linhas]
+
+
+# ---------------------------------------------------------------- fornecedores
+@router.get("/fornecedores/busca", tags=["fornecedores"])
+def buscar_fornecedores(q: Annotated[str, Query(min_length=3, max_length=80, description="Nome ou CNPJ (com ou sem pontuação)")]) -> list[dict]:
+    """Sugestões de fornecedores. CNPJ é buscado pelo prefixo; pessoa física só pelo nome (LGPD)."""
+    digitos = re.sub(r"\D", "", q)
+    so_numero = len(digitos) >= 8 and not re.sub(r"[\d\s./-]", "", q)
+    if so_numero:
+        cond, params = "f.tipo_pessoa IS DISTINCT FROM 'PF' AND length(f.ni) = 14 AND f.ni LIKE %(pref)s", {"pref": digitos + "%"}
+    else:
+        cond, params = "unaccent(lower(f.nome)) LIKE unaccent(lower(%(q)s))", {"q": f"%{_escapar_like(q.strip())}%"}
+    linhas = consultar(
+        f"""SELECT f.ni, f.nome, f.tipo_pessoa, count(c.*) AS qtd, sum(c.valor_global) AS valor
+            FROM fornecedor f JOIN contrato c ON c.fornecedor_ni = f.ni
+            WHERE {cond}
+            GROUP BY f.ni, f.nome, f.tipo_pessoa
+            ORDER BY valor DESC NULLS LAST LIMIT 10""",
+        params,
+    )
+    return [{"ni": mascarar_ni(r["ni"], r["tipo_pessoa"]), "nome": r["nome"], "tipo_pessoa": r["tipo_pessoa"],
+             "filtravel": r["tipo_pessoa"] != "PF" and len(r["ni"] or "") == 14,
+             "qtd": r["qtd"], "valor": _num(r["valor"])} for r in linhas]
+
+
+@router.get("/fornecedores/resumo", tags=["fornecedores"])
+def resumo_fornecedor(f: FiltrosDep, ni: Annotated[str, Query(pattern=r"^\d{14}$", description="CNPJ do fornecedor")]) -> dict:
+    """Resumo dos contratos de um fornecedor (pessoa jurídica) com os filtros comuns aplicados."""
+    forn = consultar_um("SELECT ni, nome, tipo_pessoa FROM fornecedor WHERE ni = %(ni)s", {"ni": ni})
+    if not forn or forn["tipo_pessoa"] == "PF":
+        raise HTTPException(404, "Fornecedor não encontrado")
+    where, p = f.where("data_publicacao", ["fornecedor_ni = %(ni)s"])
+    p["ni"] = ni
+    tot = consultar_um(
+        f"""SELECT count(*) AS qtd, sum(valor_global) AS valor, count(DISTINCT orgao_cnpj) AS orgaos,
+                   count(DISTINCT municipio_ibge) AS municipios, min(data_publicacao)::date AS inicio,
+                   max(data_publicacao)::date AS fim,
+                   count(*) FILTER (WHERE final_nivel IN ('acima', 'muito_acima')) AS fora_padrao
+            FROM vw_contrato_completo {where}""",
+        p,
+    )
+    orgaos = consultar(
+        f"""SELECT orgao_cnpj AS cnpj, orgao_nome AS nome, count(*) AS qtd, sum(valor_global) AS valor
+            FROM vw_contrato_completo {where}
+            GROUP BY 1, 2 ORDER BY valor DESC NULLS LAST LIMIT 5""",
+        p,
+    )
+    return {
+        "ni": forn["ni"], "nome": forn["nome"], "tipo_pessoa": forn["tipo_pessoa"],
+        "qtd": tot["qtd"], "valor": _num(tot["valor"]), "orgaos": tot["orgaos"], "municipios": tot["municipios"],
+        "inicio": tot["inicio"], "fim": tot["fim"], "fora_padrao": tot["fora_padrao"],
+        "principais_orgaos": [{**o, "valor": _num(o["valor"])} for o in orgaos],
+    }

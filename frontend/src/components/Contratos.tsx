@@ -13,9 +13,10 @@ import { brl, brlTotal, dataBR, nomeLegivel, num } from '../format'
 import { gravarParams, lerParams } from '../url'
 import { DetalheContrato } from './DetalheContrato'
 import { FiltrosBarra } from './FiltrosBarra'
+import { BuscaFornecedor, CardFornecedor } from './Fornecedor'
 import { SeloIndicador, SeloSituacao } from './Indicador'
 
-const CHAVES = ['q', 'tipo', 'situacao', 'nivel', 'categoria', 'ordenar', 'pagina'] as const
+const CHAVES = ['q', 'fornecedor', 'tipo', 'situacao', 'nivel', 'categoria', 'ordenar', 'pagina'] as const
 
 function lerFiltrosContratos(): FiltrosContratos {
   const p = lerParams(CHAVES)
@@ -83,6 +84,13 @@ export function Contratos({ filtros, padrao, opcoes, onFiltros }: Props) {
             <input id="c-busca" type="search" placeholder="Objeto, fornecedor ou órgão" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
         </div>
+        <BuscaFornecedor
+          onCnpj={(cnpj) => muda('fornecedor', cnpj)}
+          onNome={(nome) => {
+            setBusca(nome)
+            setFc((f) => ({ ...f, q: nome, pagina: 1 }))
+          }}
+        />
         <div className="campo">
           <label htmlFor="c-nivel">Indicador de valor</label>
           <select id="c-nivel" value={fc.nivel ?? ''} onChange={(e) => muda('nivel', e.target.value as FiltrosContratos['nivel'])}>
@@ -148,6 +156,8 @@ export function Contratos({ filtros, padrao, opcoes, onFiltros }: Props) {
           </div>
         )}
       </form>
+
+      {fc.fornecedor && <CardFornecedor ni={fc.fornecedor} filtros={filtros} onRemover={() => muda('fornecedor', '')} />}
 
       <section className="card" aria-label="Lista de contratos" aria-busy={isFetching}>
         <div className="lista-topo">
@@ -231,7 +241,18 @@ export function Contratos({ filtros, padrao, opcoes, onFiltros }: Props) {
         )}
       </section>
 
-      {aberto && <DetalheContrato id={aberto} onFechar={() => setAberto(null)} />}
+      {aberto && (
+        <DetalheContrato
+          id={aberto}
+          onFechar={() => setAberto(null)}
+          onFornecedor={(cnpj) => {
+            setAberto(null)
+            setBusca('')
+            setFc({ fornecedor: cnpj, ordenar: fc.ordenar })
+            window.scrollTo(0, 0)
+          }}
+        />
+      )}
     </>
   )
 }

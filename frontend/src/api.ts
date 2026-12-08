@@ -96,6 +96,29 @@ export interface Indicador {
   mediana_grupo: number | null
   razao_mediana: number | null
   comparado_com_tipo: boolean
+  /** base do indicador exibido: preço unitário dos itens ou valor total (preliminar) */
+  base: 'itens' | 'valor'
+  razao: number | null
+  valor_total: { nivel: NivelIndicador; razao_mediana: number | null }
+  itens: { n: number; comparados: number; acima: number; nivel: NivelIndicador | null; pior_razao: number | null }
+}
+
+export interface ItemContrato {
+  numero: number
+  descricao: string | null
+  unidade: string | null
+  material_servico: 'M' | 'S' | null
+  quantidade: number | null
+  valor_unitario: number | null
+  valor_total: number | null
+  valor_unitario_estimado: number | null
+  comparacao: {
+    nivel: NivelIndicador
+    metodo: 'catalogo' | 'descricao' | '-' | null
+    n_licitacoes: number | null
+    mediana_unitaria: number | null
+    razao_mediana: number | null
+  }
 }
 
 export interface ContratoResumo {
@@ -117,6 +140,7 @@ export interface ContratoResumo {
 }
 
 export interface ContratoDetalhe extends ContratoResumo {
+  itens: ItemContrato[]
   processo: string | null
   categoria_processo: string | null
   valor_inicial: number | null
@@ -140,6 +164,7 @@ export interface ContratoDetalhe extends ContratoResumo {
 
 export interface FiltrosContratos {
   q?: string
+  fornecedor?: string
   tipo?: 'contrato' | 'empenho'
   situacao?: SituacaoContrato
   nivel?: NivelIndicador | 'sinalizados'
@@ -157,6 +182,7 @@ export interface ListaContratos {
 
 export interface AtipicosResumo {
   contagem: Record<NivelIndicador, number>
+  por_base: { itens: number; valor: number }
   maiores: ContratoResumo[]
 }
 
@@ -187,3 +213,43 @@ export const useAtipicosResumo = (f: Filtros) =>
 
 export const useCategorias = () =>
   useQuery({ queryKey: ['categorias'], queryFn: () => get<CategoriaContrato[]>('/contratos/categorias') })
+
+// ----------------------------------------------------------- fornecedores
+export interface FornecedorSugestao {
+  ni: string | null
+  nome: string | null
+  tipo_pessoa: string | null
+  filtravel: boolean
+  qtd: number
+  valor: number | null
+}
+
+export interface ResumoFornecedor {
+  ni: string
+  nome: string | null
+  tipo_pessoa: string | null
+  qtd: number
+  valor: number | null
+  orgaos: number
+  municipios: number
+  inicio: string | null
+  fim: string | null
+  fora_padrao: number
+  principais_orgaos: { cnpj: string; nome: string; qtd: number; valor: number | null }[]
+}
+
+export const useBuscaFornecedores = (q: string) =>
+  useQuery({
+    queryKey: ['busca-fornecedores', q],
+    queryFn: () => get<FornecedorSugestao[]>('/fornecedores/busca', { q }),
+    enabled: q.trim().length >= 3,
+    staleTime: 60_000,
+  })
+
+export const useResumoFornecedor = (ni: string | undefined, f: Filtros) =>
+  useQuery({
+    queryKey: ['resumo-fornecedor', ni, f],
+    queryFn: () => get<ResumoFornecedor>('/fornecedores/resumo', { ...f, ni }),
+    enabled: !!ni,
+    ...opcoesComuns,
+  })

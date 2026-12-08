@@ -58,14 +58,14 @@ def test_resumo_novembro_bate_com_relatorio(client):
 
 @integracao
 def test_ranking_municipios(client):
-    d = client.get("/api/rankings/municipios", params={"limite": 3}).json()
+    d = client.get("/api/rankings/municipios", params={"limite": 3, "inicio": "2026-11-01", "fim": "2026-11-30"}).json()
     assert len(d) == 3
     assert d[0]["nome"] == "Porto Velho" and d[0]["qtd"] == 514
 
 
 @integracao
 def test_filtro_municipio_e_validacao(client):
-    pvh = client.get("/api/resumo", params={"municipio": "1100205"}).json()
+    pvh = client.get("/api/resumo", params={"municipio": "1100205", "inicio": "2026-11-01", "fim": "2026-11-30"}).json()
     assert pvh["contratos"]["qtd"] == 514
     assert client.get("/api/resumo", params={"municipio": "abc"}).status_code == 422
     assert client.get("/api/resumo", params={"inicio": "2026-11-30", "fim": "2026-11-01"}).status_code == 422

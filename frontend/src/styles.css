@@ -1245,3 +1245,124 @@ a.botao {
   border-radius: 6px;
   padding: 6px 10px;
 }
+
+.tabela-itens {
+  font-size: 12.5px;
+}
+.tabela-itens td {
+  padding: 6px;
+}
+.item-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 160px;
+}
+
+/* ------------------------------------------------- busca de fornecedor */
+.campo-fornecedor {
+  position: relative;
+}
+.sugestoes {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  right: 0;
+  min-width: 280px;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface-1);
+  border: 1px solid var(--baseline);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(11, 45, 91, 0.16);
+  max-height: 320px;
+  overflow-y: auto;
+}
+.sugestoes li {
+  display: flex;
+  flex-direction: column;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.sugestoes li.ativo {
+  background: var(--surface-2);
+}
+.sugestoes .sugestao-vazia {
+  color: var(--text-muted);
+  cursor: default;
+  font-size: 13px;
+}
+.sug-nome {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.sug-info {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.card-fornecedor {
+  margin-bottom: 16px;
+  border-left: 4px solid var(--marca-tech);
+}
+.card-fornecedor .botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.forn-grade {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 20px;
+}
+@media (max-width: 860px) {
+  .forn-grade {
+    grid-template-columns: 1fr;
+  }
+}
+.forn-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+.forn-numeros div {
+  display: flex;
+  flex-direction: column;
+}
+.forn-numeros span {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.forn-numeros strong {
+  font-size: 18px;
+  color: var(--text-heading);
+}
+.forn-numeros strong.menor {
+  font-size: 14px;
+}
+.forn-subtitulo {
+  font-size: 13.5px;
+  margin-bottom: 6px;
+}
+.forn-orgaos {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.forn-orgaos li {
+  margin-bottom: 4px;
+}
+.forn-orgaos li span {
+  display: block;
+}
+.barra-rotulo a.nome {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.barra-rotulo a.nome:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}

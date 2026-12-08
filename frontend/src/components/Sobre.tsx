@@ -66,40 +66,43 @@ export function Sobre() {
       </section>
 
       <section id="indicador">
-        <h2>Indicador de valor fora do padrão</h2>
-        <p className="nota-preliminar">
-          <strong>Versão preliminar.</strong> O indicador atual compara o <em>valor total</em> do contrato e, por isso, não
-          considera a quantidade contratada: um contrato grande pode parecer fora do padrão só por comprar mais. Estamos
-          desenvolvendo a comparação pelo <em>preço unitário de cada item</em> (por exemplo, o preço do quilo de arroz), usando os
-          itens e resultados das licitações publicados no PNCP.
-        </p>
+        <h2>Indicador de preço fora do padrão</h2>
         <p>
-          Cada contrato é comparado com outros de <strong>objeto semelhante</strong>, para destacar valores muito distantes do
-          habitual. O cálculo é refeito a cada atualização dos dados.
+          O indicador compara o <strong>preço unitário</strong> de cada item contratado (por exemplo, o quilo da beterraba ou a
+          cadeira de longarina) com o preço de <strong>itens equivalentes</strong> em outras licitações de Rondônia. Assim, um
+          contrato grande não parece fora do padrão só por comprar mais.
         </p>
         <ol>
           <li>
-            O objeto do contrato é classificado em uma categoria (por exemplo, <em>Medicamentos</em>, <em>Gêneros alimentícios</em>,{' '}
-            <em>Obras</em>) a partir de palavras-chave do texto.
+            Os itens e os preços vencedores (homologados) vêm das licitações publicadas no PNCP. Os itens de um contrato são os que
+            o fornecedor do contrato venceu na licitação de origem.
           </li>
           <li>
-            Contratos e empenhos são comparados separadamente, desde que haja pelo menos 10 registros; senão, a comparação usa a
-            categoria inteira. Com menos de 10, ou sem categoria, o contrato fica como <em>sem base de comparação</em>.
+            Itens equivalentes têm a <strong>mesma unidade de medida</strong> e o mesmo código de catálogo ou uma descrição
+            parecida <strong>com os mesmos números</strong> (dosagem, capacidade, medidas). Remédios de 25 mg e de 100 mg, por
+            exemplo, não são comparados entre si.
           </li>
           <li>
-            Como valores de contratos variam muito (quantidade, prazo), a comparação é feita em escala logarítmica, usando a
-            mediana e o desvio absoluto mediano, medidas pouco afetadas por valores extremos.
+            Só há comparação quando existem preços de pelo menos <strong>5 outras licitações</strong> e eles não variam demais
+            entre si. Serviços medidos por &quot;unidade&quot; ou &quot;serviço&quot;, e descrições genéricas como
+            &quot;Seringa&quot;, não são comparados, porque a mesma palavra pode significar coisas muito diferentes.
           </li>
           <li>
-            <strong>Acima do padrão:</strong> valor estatisticamente distante do grupo (z robusto acima de 3,5) <em>e</em> pelo
-            menos 5 vezes a mediana. <strong>Muito acima do padrão:</strong> z robusto acima de 5 <em>e</em> pelo menos 20 vezes a
-            mediana.
+            A comparação usa a mediana e o desvio absoluto mediano dos preços em escala logarítmica.{' '}
+            <strong>Acima do padrão:</strong> preço estatisticamente distante (z robusto acima de 3,5) e pelo menos 2 vezes a
+            mediana. <strong>Muito acima:</strong> z robusto acima de 5 e pelo menos 4 vezes a mediana. O contrato recebe o nível
+            do seu item mais fora do padrão.
           </li>
         </ol>
+        <p className="nota-preliminar">
+          <strong>Contratos sem itens comparáveis</strong> continuam sendo comparados, de forma preliminar, pelo{' '}
+          <em>valor total</em> com contratos de objeto semelhante. Essa comparação não considera a quantidade e aparece marcada
+          como preliminar. A cobertura por preço unitário aumenta à medida que mais meses são coletados.
+        </p>
         <p>
-          <strong>Importante:</strong> o indicador não aponta irregularidade. Um valor fora do padrão pode ter explicação
-          legítima (quantidade maior, prazo longo, escopo diferente) ou ser erro de cadastro no PNCP. Ele serve como ponto de
-          partida para quem quer analisar os contratos.
+          <strong>Importante:</strong> o indicador não aponta irregularidade. Um preço fora do padrão pode ter explicação
+          legítima (especificação superior, marca, local de entrega, urgência, quantidade pequena) ou ser erro de cadastro no
+          PNCP. Ele serve como ponto de partida para quem quer analisar os contratos.
         </p>
       </section>
 

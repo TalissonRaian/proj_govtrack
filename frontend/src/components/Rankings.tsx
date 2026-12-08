@@ -81,6 +81,13 @@ export function Ranking({ tipo, filtros }: { tipo: TipoRanking; filtros: Filtros
           descricao={`${cfg.titulo}, ordenado por ${porValor ? 'valor' : 'quantidade'}`}
           itens={itens.map((i) => ({
             chave: cfg.chave(i),
+            href:
+              tipo === 'fornecedores' && i.tipo_pessoa !== 'PF' && /^\d{14}$/.test(i.ni ?? '')
+                ? `?${new URLSearchParams([
+                    ...(Object.entries(filtros).filter(([, v]) => v) as [string, string][]),
+                    ['fornecedor', i.ni as string],
+                  ])}#contratos`
+                : undefined,
             nome: nomeLegivel(i.nome),
             medida: porValor ? i.valor : i.qtd,
             rotuloValor: porValor ? brl(i.valor) : num(i.qtd),

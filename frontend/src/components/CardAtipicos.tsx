@@ -21,8 +21,10 @@ export function CardAtipicos({ filtros }: { filtros: Filtros }) {
           <h2>Contratos com valor fora do padrão</h2>
           <p>Comparação com contratos de objeto semelhante. Não indica irregularidade: é um ponto de partida para análise.</p>
           <p className="nota-preliminar">
-            <strong>Versão preliminar:</strong> compara o valor total, sem considerar quantidades. Em breve, a comparação será
-            pelo preço unitário de cada item. <a href="#sobre">Saiba mais</a>
+            {data && data.por_base.itens > 0
+              ? `${num(data.por_base.itens)} contratos comparados pelo preço unitário dos itens; ${num(data.por_base.valor)} ainda pelo valor total (comparação preliminar, sem quantidade). `
+              : 'Versão preliminar: compara o valor total, sem considerar quantidades. Em breve, a comparação será pelo preço unitário de cada item. '}
+            <a href="#sobre">Saiba mais</a>
           </p>
         </div>
         <a className="link-botao" href={link({ nivel: 'sinalizados', ordenar: 'razao_desc' })}>
@@ -52,7 +54,7 @@ export function CardAtipicos({ filtros }: { filtros: Filtros }) {
               {data.maiores.map((c) => (
                 <li key={c.id}>
                   <a href={link({ nivel: 'sinalizados', ordenar: 'razao_desc', contrato: c.id })}>
-                    <span className="al-razao">{(c.indicador.razao_mediana ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}×</span>
+                    <span className="al-razao">{(c.indicador.razao ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}×</span>
                     <span className="al-texto">
                       <strong>{nomeLegivel(c.orgao.nome)}</strong>
                       <span>{c.objeto}</span>

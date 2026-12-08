@@ -37,3 +37,23 @@ export function SeloSituacao({ situacao }: { situacao: SituacaoContrato }) {
     </span>
   )
 }
+
+/** Selo compacto do nível de um item, com a razão em relação à mediana (ex.: "Acima do padrão · 2,3×"). */
+export function SeloNivel({ nivel, razao }: { nivel: NivelIndicador; razao: number | null }) {
+  const n = NIVEIS[nivel]
+  const curto: Record<NivelIndicador, string> = {
+    normal: 'No padrão',
+    acima: 'Acima',
+    muito_acima: 'Muito acima',
+    sem_base: 'Sem base',
+    nao_informado: 'Sem valor',
+  }
+  const texto = curto[nivel]
+  return (
+    <span className={`selo ${n.classe} compacto`} title={n.texto}>
+      {n.icone}
+      {texto}
+      {razao !== null && nivel !== 'sem_base' ? ` · ${razao.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}×` : ''}
+    </span>
+  )
+}

@@ -165,7 +165,95 @@ CREATE INDEX IF NOT EXISTS ix_indicador_categoria ON contrato_indicador (categor
 -- busca por texto sem diferenciar acentos
 CREATE EXTENSION IF NOT EXISTS unaccent;
 
-CREATE OR REPLACE VIEW vw_contrato_completo AS
+
+-- leitura para o usuário da API em produção (se existir)
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'govtrack_leitura') THEN
+        GRANT SELECT ON contrato_indicador TO govtrack_leitura;
+    END IF;
+END $$;
+
+-- ------------------------------------------------ itens e preços unitários
+-- Itens das licitações (quantidade, unidade, preço estimado) e resultados (fornecedor e preço
+-- unitário homologado), coletados por `python -m etl.itens` e carregados por `etl.carga_itens`.
+CREATE TABLE IF NOT EXISTS item_compra (
+    compra_id               text    NOT NULL,
+    numero_item             integer NOT NULL,
+    descricao               text,
+    material_servico        char(1),          -- M material, S serviço
+    unidade                 text,
+    unidade_norm            text,
+    quantidade              numeric(18, 4),
+    valor_unitario_estimado numeric(18, 4),
+    valor_total             numeric(18, 2),
+    catalogo_codigo         text,
+    ncm_nbs                 text,
+    tem_resultado           boolean,
+    PRIMARY KEY (compra_id, numero_item)
+);
+
+CREATE TABLE IF NOT EXISTS item_resultado (
+    compra_id        text    NOT NULL,
+    numero_item      integer NOT NULL,
+    sequencial       integer NOT NULL,
+    fornecedor_ni    text,
+    fornecedor_nome  text,
+    quantidade       numeric(18, 4),
+    valor_unitario   numeric(18, 4),
+    valor_total      numeric(18, 2),
+    data_resultado   timestamp,
+    situacao         text,
+    PRIMARY KEY (compra_id, numero_item, sequencial),
+    FOREIGN KEY (compra_id, numero_item) REFERENCES item_compra (compra_id, numero_item) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS ix_item_resultado_fornecedor ON item_resultado (compra_id, fornecedor_ni);
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'govtrack_leitura') THEN
+        GRANT SELECT ON item_compra, item_resultado TO govtrack_leitura;
+    END IF;
+END $$;
+
+-- indicador de preço unitário por item (python -m etl.precos)
+CREATE TABLE IF NOT EXISTS item_preco_indicador (
+    compra_id        text    NOT NULL,
+    numero_item      integer NOT NULL,
+    sequencial       integer NOT NULL,
+    metodo           text    NOT NULL,           -- catalogo | descricao | -
+    n_licitacoes     integer NOT NULL,
+    mediana_unitaria numeric(18, 4),
+    z_robusto        numeric(10, 3),
+    razao_mediana    numeric(14, 3),
+    nivel            text    NOT NULL CHECK (nivel IN ('normal', 'acima', 'muito_acima', 'sem_base')),
+    calculado_em     timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (compra_id, numero_item, sequencial),
+    FOREIGN KEY (compra_id, numero_item, sequencial) REFERENCES item_resultado (compra_id, numero_item, sequencial) ON DELETE CASCADE
+);
+ALTER TABLE item_preco_indicador ADD COLUMN IF NOT EXISTS motivo text;
+
+CREATE TABLE IF NOT EXISTS contrato_indicador_itens (
+    numero_controle_pncp text PRIMARY KEY REFERENCES contrato (numero_controle_pncp) ON DELETE CASCADE,
+    n_itens              integer NOT NULL,
+    n_itens_comparados   integer NOT NULL,
+    n_itens_acima        integer NOT NULL,
+    nivel                text    NOT NULL,
+    pior_razao           numeric(14, 3),
+    calculado_em         timestamptz NOT NULL DEFAULT now()
+);
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'govtrack_leitura') THEN
+        GRANT SELECT ON item_preco_indicador, contrato_indicador_itens TO govtrack_leitura;
+    END IF;
+END $$;
+
+-- Visão completa do contrato com os dois indicadores. O indicador "final" usa o preço unitário dos
+-- itens quando há itens comparados; senão, o valor total (versão preliminar).
+-- (DROP necessário porque colunas foram acrescentadas no meio da definição em versões anteriores)
+DROP VIEW IF EXISTS vw_contrato_completo;
+CREATE VIEW vw_contrato_completo AS
 SELECT v.*,
        i.categoria,
        i.grupo         AS indicador_grupo,
@@ -173,14 +261,22 @@ SELECT v.*,
        i.mediana_grupo AS indicador_mediana,
        i.z_robusto     AS indicador_z,
        i.razao_mediana AS indicador_razao,
-       coalesce(i.nivel, 'sem_base') AS indicador_nivel
+       coalesce(i.nivel, 'sem_base') AS indicador_nivel,
+       ii.n_itens            AS itens_n,
+       ii.n_itens_comparados AS itens_comparados,
+       ii.n_itens_acima      AS itens_acima,
+       ii.nivel              AS itens_nivel,
+       ii.pior_razao         AS itens_pior_razao,
+       CASE WHEN coalesce(ii.n_itens_comparados, 0) > 0 THEN 'itens' ELSE 'valor' END AS final_base,
+       CASE WHEN coalesce(ii.n_itens_comparados, 0) > 0 THEN ii.nivel ELSE coalesce(i.nivel, 'sem_base') END AS final_nivel,
+       CASE WHEN coalesce(ii.n_itens_comparados, 0) > 0 THEN ii.pior_razao ELSE i.razao_mediana END AS final_razao
 FROM vw_contrato v
-LEFT JOIN contrato_indicador i ON i.numero_controle_pncp = v.numero_controle_pncp;
+LEFT JOIN contrato_indicador i ON i.numero_controle_pncp = v.numero_controle_pncp
+LEFT JOIN contrato_indicador_itens ii ON ii.numero_controle_pncp = v.numero_controle_pncp;
 
--- leitura para o usuário da API em produção (se existir)
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'govtrack_leitura') THEN
-        GRANT SELECT ON contrato_indicador, vw_contrato_completo TO govtrack_leitura;
+        GRANT SELECT ON vw_contrato_completo TO govtrack_leitura;
     END IF;
 END $$;

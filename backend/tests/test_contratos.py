@@ -107,3 +107,58 @@ def test_resumo_atipicos_e_categorias(client):
     assert all(m["indicador"]["nivel"] in ("acima", "muito_acima") for m in r["maiores"])
     cats = client.get("/api/contratos/categorias").json()
     assert any(c["codigo"] == "medicamentos" for c in cats)
+
+
+@integracao
+def test_busca_fornecedor_por_nome_e_cnpj(client):
+    top = client.get("/api/rankings/fornecedores", params={**NOV, "limite": 1}).json()[0]
+    nome, cnpj = top["nome"], top["ni"]
+    # nome parcial, sem acento e em minúsculas
+    r = client.get("/api/fornecedores/busca", params={"q": nome.split()[0].lower()}).json()
+    assert any(x["ni"] == cnpj for x in r)
+    # CNPJ formatado e só o prefixo
+    fmt = f"{cnpj[:2]}.{cnpj[2:5]}.{cnpj[5:8]}/{cnpj[8:12]}-{cnpj[12:]}"
+    assert client.get("/api/fornecedores/busca", params={"q": fmt}).json()[0]["ni"] == cnpj
+    assert any(x["ni"] == cnpj for x in client.get("/api/fornecedores/busca", params={"q": cnpj[:8]}).json())
+    assert client.get("/api/fornecedores/busca", params={"q": "ab"}).status_code == 422
+
+
+@integracao
+def test_cpf_nao_e_buscavel_por_numero(client):
+    from etl.db import conectar
+    with conectar() as c:
+        pf = c.execute("SELECT f.ni FROM fornecedor f JOIN contrato ct ON ct.fornecedor_ni = f.ni WHERE f.tipo_pessoa = 'PF' LIMIT 1").fetchone()
+    if not pf:
+        pytest.skip("sem fornecedor pessoa física no banco")
+    assert client.get("/api/fornecedores/busca", params={"q": pf[0]}).json() == []
+    assert client.get("/api/contratos", params={"fornecedor": pf[0][:11]}).status_code == 422
+
+
+@integracao
+def test_resumo_fornecedor_bate_com_lista(client):
+    cnpj = client.get("/api/rankings/fornecedores", params={**NOV, "limite": 1}).json()[0]["ni"]
+    res = client.get("/api/fornecedores/resumo", params={**NOV, "ni": cnpj}).json()
+    lista = client.get("/api/contratos", params={**NOV, "fornecedor": cnpj, "por_pagina": 100}).json()
+    assert res["qtd"] == lista["total"]
+    assert res["valor"] == pytest.approx(sum(i["valor_global"] or 0 for i in lista["itens"]))
+    assert all(i["fornecedor"]["ni"] == cnpj for i in lista["itens"])
+    assert client.get("/api/fornecedores/resumo", params={"ni": "123"}).status_code == 422
+    assert client.get("/api/fornecedores/resumo", params={"ni": "00000000000000"}).status_code == 404
+
+
+@integracao
+def test_detalhe_com_itens_e_indicador_por_item(client):
+    from etl.db import conectar
+    with conectar() as c:
+        r = c.execute("SELECT numero_controle_pncp FROM contrato_indicador_itens WHERE n_itens_comparados > 0 LIMIT 1").fetchone()
+    if not r:
+        pytest.skip("nenhum contrato com itens comparados no banco")
+    d = client.get("/api/contratos/detalhe", params={"id": r[0]}).json()
+    assert d["indicador"]["base"] == "itens"
+    assert d["itens"] and all("comparacao" in i and i["valor_unitario"] is not None for i in d["itens"])
+    assert any(i["comparacao"]["mediana_unitaria"] for i in d["itens"])
+    resumo = client.get("/api/atipicos/resumo").json()
+    assert resumo["por_base"]["itens"] > 0
+    # o filtro de nível usa o indicador final (itens quando houver)
+    sinal = client.get("/api/contratos", params={"nivel": "sinalizados", "por_pagina": 100}).json()
+    assert all(i["indicador"]["nivel"] in ("acima", "muito_acima") for i in sinal["itens"])

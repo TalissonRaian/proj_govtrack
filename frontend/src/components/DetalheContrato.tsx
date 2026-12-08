@@ -3,7 +3,7 @@ import { ExternalLink, X } from 'lucide-react'
 import { useContrato } from '../api'
 import { brlTotal, cnpj, dataBR, ESFERAS, nomeLegivel, num } from '../format'
 import { explicarIndicador } from '../indicador'
-import { SeloIndicador, SeloSituacao } from './Indicador'
+import { SeloIndicador, SeloNivel, SeloSituacao } from './Indicador'
 
 function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   if (children === null || children === undefined || children === '') return null
@@ -16,7 +16,7 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
 }
 
 /** Painel lateral (ou tela cheia no celular) com os dados cadastrais de um contrato. */
-export function DetalheContrato({ id, onFechar }: { id: string; onFechar: () => void }) {
+export function DetalheContrato({ id, onFechar, onFornecedor }: { id: string; onFechar: () => void; onFornecedor?: (cnpj: string) => void }) {
   const { data: c, isLoading, error } = useContrato(id)
   const fechar = useRef<HTMLButtonElement>(null)
 
@@ -101,17 +101,66 @@ export function DetalheContrato({ id, onFechar }: { id: string; onFechar: () => 
               </section>
 
               <section>
-                <h3>Indicador de valor</h3>
+                <h3>Indicador de preço</h3>
                 <p className="gaveta-explica">{explicarIndicador(c.indicador, c.tipo)}</p>
-                <p className="nota-preliminar">
-                  <strong>Versão preliminar:</strong> compara o valor total do contrato, sem considerar a quantidade contratada. A
-                  próxima versão vai comparar o preço unitário de cada item.
-                </p>
+                {c.indicador.base === 'valor' && (
+                  <p className="nota-preliminar">
+                    <strong>Comparação preliminar:</strong> sem itens com preço unitário comparável, este contrato é comparado pelo
+                    valor total, que não considera a quantidade contratada.
+                  </p>
+                )}
                 <p className="gaveta-aviso">
-                  O indicador compara o valor com contratos de objeto semelhante. Valores fora do padrão podem ter explicações legítimas
-                  (quantidade, prazo, escopo) ou erro de cadastro, e <strong>não indicam irregularidade</strong>.
+                  Preços fora do padrão podem ter explicações legítimas (especificação, marca, local de entrega, urgência) ou erro de
+                  cadastro, e <strong>não indicam irregularidade</strong>.
                 </p>
               </section>
+
+              {c.itens.length > 0 && (
+                <section>
+                  <h3>Itens e preços unitários</h3>
+                  <p className="gaveta-explica">
+                    Itens vencidos por este fornecedor na licitação de origem, comparados com o preço unitário de itens semelhantes (mesma
+                    unidade) em outras licitações de Rondônia.
+                  </p>
+                  <div className="tabela-wrap">
+                    <table className="tabela-itens">
+                      <caption className="sr-only">Itens do contrato e preços unitários</caption>
+                      <thead>
+                        <tr>
+                          <th>Item</th>
+                          <th className="n">Qtd.</th>
+                          <th className="n">Preço unit.</th>
+                          <th className="n">Mediana</th>
+                          <th>Comparação</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {c.itens.map((i) => (
+                          <tr key={i.numero}>
+                            <td>
+                              <div className="item-desc" title={i.descricao ?? ''}>
+                                {i.descricao}
+                              </div>
+                              <div className="cel-secundaria">{i.unidade}</div>
+                            </td>
+                            <td className="n">{i.quantidade !== null ? num(i.quantidade) : '–'}</td>
+                            <td className="n">{i.valor_unitario !== null ? brlTotal(i.valor_unitario) : '–'}</td>
+                            <td className="n">
+                              {i.comparacao.mediana_unitaria !== null ? brlTotal(i.comparacao.mediana_unitaria) : '–'}
+                              {i.comparacao.n_licitacoes ? (
+                                <div className="cel-secundaria">{num(i.comparacao.n_licitacoes)} licitações</div>
+                              ) : null}
+                            </td>
+                            <td>
+                              <SeloNivel nivel={i.comparacao.nivel} razao={i.comparacao.razao_mediana} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
 
               <section>
                 <h3>Órgão contratante</h3>
@@ -135,6 +184,11 @@ export function DetalheContrato({ id, onFechar }: { id: string; onFechar: () => 
                     {c.fornecedor.tipo_pessoa === 'PF' ? 'Pessoa física' : c.fornecedor.tipo_pessoa === 'PJ' ? 'Pessoa jurídica' : c.fornecedor.tipo_pessoa}
                   </Campo>
                 </dl>
+                {onFornecedor && c.fornecedor.tipo_pessoa !== 'PF' && c.fornecedor.ni && /^\d{14}$/.test(c.fornecedor.ni) && (
+                  <button className="link-botao" onClick={() => onFornecedor(c.fornecedor.ni as string)}>
+                    Ver todos os contratos deste fornecedor
+                  </button>
+                )}
               </section>
 
               {c.licitacao && (
