@@ -1,0 +1,210 @@
+# Identidade Visual do Govtrack
+
+## 1. Direção Visual
+
+O Govtrack terá uma identidade visual baseada em uma plataforma SaaS institucional, com aparência moderna, profissional, confiável e orientada a dados.
+
+A proposta visual busca transmitir transparência, inteligência, tecnologia e segurança na análise de informações sobre contratos públicos.
+
+### Conceito da marca
+
+- **Nome:** Govtrack
+- **Descrição:** Inteligência e Monitoramento de Contratos Públicos.
+- **Slogan:** Do dado público à informação estratégica.
+
+### Diretrizes visuais
+
+- Utilizar o azul-marinho como cor institucional predominante.
+- Aplicar o azul tecnológico para destacar elementos interativos e informações relevantes.
+- Utilizar verde e amarelo de maneira estratégica para indicadores, alertas e destaques.
+- Priorizar interfaces limpas, organizadas e de fácil navegação.
+- Manter consistência visual entre dashboard, consultas, relatórios e demais módulos.
+- Transmitir credibilidade sem deixar a interface excessivamente formal ou burocrática.
+
+## 2. Paleta de Cores
+
+A paleta de cores foi definida para equilibrar institucionalidade, tecnologia e facilidade de interpretação dos dados.
+
+| Cor | Código HEX | Aplicação |
+|---|---|---|
+| Azul institucional | `#0B2D5B` | Identidade principal, menu lateral, cabeçalhos e elementos institucionais. |
+| Azul tecnológico | `#1E88E5` | Botões, links, gráficos, elementos interativos e destaques. |
+| Verde | `#00B894` | Indicadores positivos, situações regulares e resultados favoráveis. |
+| Amarelo | `#FBC02D` | Alertas, atenção, avisos e informações que exigem acompanhamento. |
+| Cinza claro | `#F4F6FA` | Fundos de páginas, áreas de conteúdo e superfícies secundárias. |
+| Branco | `#FFFFFF` | Cards, tabelas, formulários e áreas de leitura. |
+| Cinza escuro | `#344054` | Textos, títulos secundários e informações complementares. |
+
+### Regras de utilização
+
+- O azul institucional deve predominar na identidade do produto.
+- O azul tecnológico deve destacar ações e informações importantes.
+- O verde deve representar situações positivas, sem ser utilizado indiscriminadamente.
+- O amarelo deve indicar atenção, não necessariamente irregularidade.
+- O vermelho deve ser reservado para erros, situações críticas e alertas de maior gravidade.
+- O cinza claro e o branco devem garantir contraste, organização e conforto visual.
+
+## 3. Tipografia e Componentes
+
+### Tipografia
+
+A identidade utilizará duas famílias tipográficas complementares:
+
+**Montserrat**
+- Utilização em títulos, chamadas, apresentações e elementos institucionais.
+- Transmite modernidade, personalidade e profissionalismo.
+
+**Inter**
+- Utilização em textos, tabelas, formulários, filtros, indicadores e elementos da interface.
+- Favorece a legibilidade em ambientes com grande volume de informações.
+
+### Hierarquia tipográfica
+
+| Elemento | Tipografia | Peso sugerido |
+|---|---|---|
+| Títulos principais | Montserrat | Bold |
+| Títulos de seções | Montserrat | SemiBold |
+| Subtítulos | Inter | Medium |
+| Textos gerais | Inter | Regular |
+| Indicadores numéricos | Inter | Bold |
+| Tabelas e informações técnicas | Inter | Regular/Medium |
+
+### Componentes da interface
+
+**Cards**
+- Fundo branco.
+- Bordas discretas.
+- Cantos levemente arredondados.
+- Sombras suaves, quando necessário.
+- Indicadores numéricos em destaque.
+
+**Botões**
+- Botão principal em azul tecnológico.
+- Botões secundários com fundo claro e borda discreta.
+- Ações críticas com sinalização visual apropriada.
+- Estados de hover, foco, carregamento e desabilitado.
+
+**Ícones**
+- Utilizar ícones simples, modernos e consistentes.
+- Preferir uma biblioteca padronizada, como Lucide.
+- Evitar misturar diferentes estilos de ícones.
+
+**Tabelas**
+- Cabeçalhos com boa hierarquia visual.
+- Linhas organizadas e de fácil leitura.
+- Destaque para valores monetários e datas.
+- Paginação, ordenação e filtros.
+- Estados visuais para ausência de dados e carregamento.
+
+**Gráficos**
+- Utilizar cores da identidade visual.
+- Priorizar clareza e interpretação rápida.
+- Apresentar títulos, legendas e informações complementares.
+- Evitar excesso de elementos visuais.
+
+## 4. Aplicação no Produto
+
+A identidade visual deverá ser aplicada de maneira consistente em todos os módulos do Govtrack.
+
+### 4.1. Dashboard de Contratações
+
+Painel inicial com visão consolidada das contratações públicas.
+
+Elementos principais:
+- Quantidade de contratos.
+- Valor total contratado.
+- Quantidade de órgãos públicos.
+- Quantidade de fornecedores.
+- Contratos vigentes.
+- Contratos próximos do vencimento.
+- Contratos encerrados.
+- Evolução das contratações ao longo dos anos.
+- Distribuição dos contratos por situação.
+- Principais fornecedores.
+- Alertas recentes.
+
+### 4.2. Consulta de Contratos
+
+Área destinada à pesquisa e consulta detalhada das contratações públicas.
+
+Elementos principais:
+- Pesquisa por número do contrato.
+- Pesquisa por órgão público.
+- Pesquisa por fornecedor ou CNPJ.
+- Filtros por município, ano, modalidade e situação.
+- Valor contratado.
+- Objeto da contratação.
+- Data de publicação.
+- Período de vigência.
+- Link para consulta do registro original no PNCP.
+- Histórico de alterações identificadas pelo sistema.
+
+### 4.3. Órgãos Públicos e Fornecedores
+
+Áreas destinadas à consulta e análise dos participantes das contratações.
+
+**Órgãos públicos:**
+- Nome e CNPJ.
+- Município.
+- Esfera administrativa.
+- Quantidade de contratos.
+- Valores contratados.
+- Histórico de contratações.
+
+**Fornecedores:**
+- Razão social.
+- CNPJ.
+- Quantidade de contratos.
+- Valores contratados.
+- Órgãos contratantes.
+- Histórico de participação nas contratações públicas.
+
+### 4.4. Monitoramento
+
+Área destinada ao acompanhamento de eventos relevantes nos contratos públicos.
+
+Elementos principais:
+- Contratos próximos do vencimento.
+- Contratos vencidos.
+- Alterações de valores.
+- Alterações de vigência.
+- Novos contratos publicados.
+- Alterações sucessivas.
+- Divergências entre versões coletadas.
+- Alertas classificados por nível de atenção.
+
+### 4.5. Inteligência e Indicadores
+
+Módulo voltado à análise estratégica dos dados disponibilizados pelo PNCP.
+
+Elementos principais:
+- Concentração de contratos por fornecedor.
+- Distribuição geográfica das contratações.
+- Evolução dos valores contratados.
+- Comparação entre órgãos públicos.
+- Comparação entre fornecedores.
+- Identificação de padrões de contratação.
+- Indicadores de monitoramento e acompanhamento.
+
+Os indicadores devem apresentar critérios transparentes e não devem ser interpretados isoladamente como comprovação de irregularidade.
+
+### 4.6. Relatórios e Transparência
+
+Área destinada à geração e disponibilização de informações.
+
+Elementos principais:
+- Exportação de dados em Excel e CSV.
+- Relatórios de contratos por órgão.
+- Relatórios por fornecedor.
+- Relatórios por município.
+- Relatórios por período.
+- Indicadores consolidados.
+- Acesso às fontes oficiais dos dados.
+
+### Diretriz geral
+
+O Govtrack deve manter uma experiência visual consistente, priorizando simplicidade, organização e facilidade de interpretação.
+
+A interface deverá permitir que usuários com diferentes níveis de conhecimento técnico consigam consultar, compreender e acompanhar as informações sobre contratos públicos.
+
+**Princípio central:** transformar dados públicos em informações acessíveis, organizadas e estratégicas.
