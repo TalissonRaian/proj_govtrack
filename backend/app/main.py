@@ -3,14 +3,23 @@
 Rodar (a partir da pasta backend):
     uvicorn app.main:app --reload
 Documentação interativa: http://localhost:8000/docs
+
+Em produção, a mesma aplicação também serve o painel (build do frontend), definido por
+FRONTEND_DIST, ou frontend/dist se existir.
 """
+import mimetypes
+import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .db import pool
 from .rotas import router
+
+mimetypes.add_type("image/webp", ".webp")  # nem todo sistema registra o tipo .webp
 
 
 @asynccontextmanager
@@ -35,3 +44,8 @@ app.add_middleware(
 )
 
 app.include_router(router)
+
+# Painel (arquivos estáticos do build do React). Montado por último para não encobrir /api e /docs.
+_dist = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().parents[2] / "frontend" / "dist"))
+if (_dist / "index.html").exists():
+    app.mount("/", StaticFiles(directory=_dist, html=True), name="painel")

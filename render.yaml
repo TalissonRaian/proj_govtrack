@@ -1,0 +1,15 @@
+# Blueprint do Render: um serviço web (Docker) com o painel e a API.
+# O banco fica no Neon; a URL de conexão (usuário somente leitura) é informada no painel do
+# Render na variável API_DATABASE_URL e nunca vai para o Git.
+services:
+  - type: web
+    name: govtrack
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/saude
+    autoDeploy: true
+    envVars:
+      - key: API_DATABASE_URL
+        sync: false

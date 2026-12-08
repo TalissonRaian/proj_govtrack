@@ -1,0 +1,6 @@
+# Dependências mínimas para rodar só a API em produção (sem coleta, testes ou pandas)
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+psycopg[binary]==3.2.3
+psycopg-pool==3.2.4
+python-dotenv==1.0.1
